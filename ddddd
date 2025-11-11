@@ -1,152 +1,275 @@
--- Job ID Joiner für Roblox
--- Entfernt automatisch ``` Zeichen aus Job IDs
+-- aYZ® JobID Joiner - Roblox Executor Script
+-- Erstellt ein UI zum Joinen von Job IDs
 
-local jobIds = {
-    "```69206494-09b6-45d8-a3ba-8ace9a4783bf```",
-    "```a1b2c3d4-5678-90ab-cdef-1234567890ab```",
-    "69206494-09b6-45d8-a3ba-8ace9a4783bf",
-    "```c9f8e7d6-5432-1098-fedc-ba9876543210```"
-}
+local TeleportService = game:GetService("TeleportService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
 
 -- Funktion zum Entfernen von ``` Zeichen
 local function cleanJobId(jobId)
-    -- Entfernt alle ``` Zeichen
     local cleaned = string.gsub(jobId, "```", "")
-    -- Entfernt Leerzeichen am Anfang und Ende
     cleaned = string.match(cleaned, "^%s*(.-)%s*$")
     return cleaned
 end
 
--- Funktion zum Zusammenfügen der Job IDs
-local function joinJobIds(ids, separator)
-    separator = separator or "," -- Standard: Komma
-    
-    local cleanedIds = {}
-    
-    for _, id in ipairs(ids) do
-        local cleaned = cleanJobId(id)
-        if cleaned and cleaned ~= "" then
-            table.insert(cleanedIds, cleaned)
-        end
+-- GUI Erstellen
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "JobIdJoinerGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Schutz vor mehrfachem Ausführen
+if LocalPlayer.PlayerGui:FindFirstChild("JobIdJoinerGui") then
+    LocalPlayer.PlayerGui:FindFirstChild("JobIdJoinerGui"):Destroy()
+end
+
+ScreenGui.Parent = LocalPlayer.PlayerGui
+
+-- Main Frame (Pink Gradient)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 450, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -175)
+MainFrame.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+-- Rounded Corners
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 20)
+UICorner.Parent = MainFrame
+
+-- Gradient
+local UIGradient = Instance.new("UIGradient")
+UIGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 20, 147)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 105, 180))
+}
+UIGradient.Rotation = 135
+UIGradient.Parent = MainFrame
+
+-- Draggable
+local dragging = false
+local dragInput, dragStart, startPos
+
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
     end
-    
-    return table.concat(cleanedIds, separator)
-end
+end)
 
--- ========================================
--- BEISPIEL VERWENDUNG
--- ========================================
-
-print("=== Job ID Joiner ===")
-print("")
-
--- Zeige Original IDs
-print("Original IDs:")
-for i, id in ipairs(jobIds) do
-    print(i .. ". " .. id)
-end
-print("")
-
--- Zeige bereinigte IDs
-print("Bereinigte IDs:")
-for i, id in ipairs(jobIds) do
-    print(i .. ". " .. cleanJobId(id))
-end
-print("")
-
--- Zusammengefügt mit Komma
-print("Mit Komma (,):")
-print(joinJobIds(jobIds, ","))
-print("")
-
--- Zusammengefügt mit Semikolon
-print("Mit Semikolon (;):")
-print(joinJobIds(jobIds, ";"))
-print("")
-
--- Zusammengefügt mit Pipe
-print("Mit Pipe (|):")
-print(joinJobIds(jobIds, "|"))
-print("")
-
--- Zusammengefügt mit neuer Zeile
-print("Mit neuer Zeile:")
-print(joinJobIds(jobIds, "\n"))
-print("")
-
--- ========================================
--- FÜR TELEPORT ZU JOB IDS
--- ========================================
-
--- Funktion zum Teleportieren zu einer Job ID
-local function teleportToJobId(jobId)
-    local TeleportService = game:GetService("TeleportService")
-    local Players = game:GetService("Players")
-    
-    -- Bereinige die Job ID
-    local cleanedId = cleanJobId(jobId)
-    
-    print("Teleportiere zu Job ID: " .. cleanedId)
-    
-    -- Teleportiere alle Spieler
-    local placeId = game.PlaceId -- Aktuelle PlaceId
-    
-    for _, player in ipairs(Players:GetPlayers()) do
-        local success, errorMessage = pcall(function()
-            TeleportService:TeleportToPlaceInstance(placeId, cleanedId, player)
-        end)
-        
-        if not success then
-            warn("Fehler beim Teleportieren von " .. player.Name .. ": " .. errorMessage)
-        end
+MainFrame.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
     end
-end
+end)
 
--- ========================================
--- MODUL VERSION (Optional)
--- ========================================
-
-local JobIdJoiner = {}
-
-JobIdJoiner.clean = cleanJobId
-JobIdJoiner.join = joinJobIds
-JobIdJoiner.teleport = teleportToJobId
-
--- Batch-Verarbeitung
-function JobIdJoiner.cleanBatch(ids)
-    local cleaned = {}
-    for _, id in ipairs(ids) do
-        table.insert(cleaned, cleanJobId(id))
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
     end
-    return cleaned
-end
+end)
 
--- Job ID validieren
-function JobIdJoiner.isValid(jobId)
+-- Title Label
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, 0, 0, 60)
+TitleLabel.Position = UDim2.new(0, 0, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "aYZ® JobID Joiner"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 28
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Parent = MainFrame
+
+-- Job ID TextBox
+local JobIdBox = Instance.new("TextBox")
+JobIdBox.Name = "JobIdBox"
+JobIdBox.Size = UDim2.new(0, 280, 0, 60)
+JobIdBox.Position = UDim2.new(0, 35, 0, 85)
+JobIdBox.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+JobIdBox.BorderSizePixel = 0
+JobIdBox.Text = ""
+JobIdBox.PlaceholderText = "Paste JobID here..."
+JobIdBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+JobIdBox.PlaceholderColor3 = Color3.fromRGB(255, 255, 255)
+JobIdBox.TextSize = 16
+JobIdBox.Font = Enum.Font.GothamMedium
+JobIdBox.ClearTextOnFocus = false
+JobIdBox.TextWrapped = true
+JobIdBox.Parent = MainFrame
+
+local BoxCorner = Instance.new("UICorner")
+BoxCorner.CornerRadius = UDim.new(0, 12)
+BoxCorner.Parent = JobIdBox
+
+-- Clear Button
+local ClearButton = Instance.new("TextButton")
+ClearButton.Name = "ClearButton"
+ClearButton.Size = UDim2.new(0, 100, 0, 60)
+ClearButton.Position = UDim2.new(0, 325, 0, 85)
+ClearButton.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+ClearButton.BorderSizePixel = 0
+ClearButton.Text = "Clear"
+ClearButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ClearButton.TextSize = 20
+ClearButton.Font = Enum.Font.GothamBold
+ClearButton.Parent = MainFrame
+
+local ClearCorner = Instance.new("UICorner")
+ClearCorner.CornerRadius = UDim.new(0, 12)
+ClearCorner.Parent = ClearButton
+
+-- Join Button
+local JoinButton = Instance.new("TextButton")
+JoinButton.Name = "JoinButton"
+JoinButton.Size = UDim2.new(0, 170, 0, 50)
+JoinButton.Position = UDim2.new(0, 35, 0, 175)
+JoinButton.BackgroundColor3 = Color3.fromRGB(255, 20, 147)
+JoinButton.BorderSizePixel = 0
+JoinButton.Text = "Join"
+JoinButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+JoinButton.TextSize = 22
+JoinButton.Font = Enum.Font.GothamBold
+JoinButton.Parent = MainFrame
+
+local JoinCorner = Instance.new("UICorner")
+JoinCorner.CornerRadius = UDim.new(0, 12)
+JoinCorner.Parent = JoinButton
+
+-- Auto Join Button
+local AutoJoinButton = Instance.new("TextButton")
+AutoJoinButton.Name = "AutoJoinButton"
+AutoJoinButton.Size = UDim2.new(0, 170, 0, 50)
+AutoJoinButton.Position = UDim2.new(0, 220, 0, 175)
+AutoJoinButton.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+AutoJoinButton.BorderSizePixel = 0
+AutoJoinButton.Text = "Auto Join"
+AutoJoinButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+AutoJoinButton.TextSize = 22
+AutoJoinButton.Font = Enum.Font.GothamBold
+AutoJoinButton.Parent = MainFrame
+
+local AutoJoinCorner = Instance.new("UICorner")
+AutoJoinCorner.CornerRadius = UDim.new(0, 12)
+AutoJoinCorner.Parent = AutoJoinButton
+
+-- Turbo Join Button
+local TurboJoinButton = Instance.new("TextButton")
+TurboJoinButton.Name = "TurboJoinButton"
+TurboJoinButton.Size = UDim2.new(0, 380, 0, 60)
+TurboJoinButton.Position = UDim2.new(0, 35, 0, 255)
+TurboJoinButton.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+TurboJoinButton.BorderSizePixel = 0
+TurboJoinButton.Text = "Turbo Join"
+TurboJoinButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TurboJoinButton.TextSize = 24
+TurboJoinButton.Font = Enum.Font.GothamBold
+TurboJoinButton.Parent = MainFrame
+
+local TurboCorner = Instance.new("UICorner")
+TurboCorner.CornerRadius = UDim.new(0, 12)
+TurboCorner.Parent = TurboJoinButton
+
+-- Variables
+local autoJoinEnabled = false
+local turboJoinEnabled = false
+
+-- Funktionen
+local function teleportToJob(jobId)
     local cleaned = cleanJobId(jobId)
-    -- UUID Format: 8-4-4-4-12 Zeichen
-    local pattern = "^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"
-    return string.match(cleaned, pattern) ~= nil
-end
-
-return JobIdJoiner
-
---[[
-    VERWENDUNG ALS MODUL:
-    
-    local JobIdJoiner = require(script.JobIdJoiner)
-    
-    -- Job ID bereinigen
-    local cleaned = JobIdJoiner.clean("```69206494-09b6-45d8-a3ba-8ace9a4783bf```")
-    
-    -- Mehrere IDs zusammenfügen
-    local joined = JobIdJoiner.join(myIds, ",")
-    
-    -- Validieren
-    if JobIdJoiner.isValid(myId) then
-        print("Gültige Job ID!")
+    if cleaned == "" then
+        warn("Keine Job ID eingegeben!")
+        return
     end
     
-    -- Teleportieren
-    JobIdJoiner.teleport("```69206494-09b6-45d8-a3ba-8ace9a4783bf```")
-]]
+    print("Teleportiere zu Job ID: " .. cleaned)
+    
+    local success, err = pcall(function()
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, cleaned, LocalPlayer)
+    end)
+    
+    if not success then
+        warn("Fehler beim Teleportieren: " .. tostring(err))
+    end
+end
+
+-- Clear Button
+ClearButton.MouseButton1Click:Connect(function()
+    JobIdBox.Text = ""
+end)
+
+-- Join Button
+JoinButton.MouseButton1Click:Connect(function()
+    teleportToJob(JobIdBox.Text)
+end)
+
+-- Auto Join Button
+AutoJoinButton.MouseButton1Click:Connect(function()
+    autoJoinEnabled = not autoJoinEnabled
+    
+    if autoJoinEnabled then
+        AutoJoinButton.BackgroundColor3 = Color3.fromRGB(50, 255, 50)
+        AutoJoinButton.Text = "Auto Join: ON"
+        
+        spawn(function()
+            while autoJoinEnabled do
+                if JobIdBox.Text ~= "" then
+                    teleportToJob(JobIdBox.Text)
+                end
+                wait(5)
+            end
+        end)
+    else
+        AutoJoinButton.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+        AutoJoinButton.Text = "Auto Join"
+    end
+end)
+
+-- Turbo Join Button
+TurboJoinButton.MouseButton1Click:Connect(function()
+    turboJoinEnabled = not turboJoinEnabled
+    
+    if turboJoinEnabled then
+        TurboJoinButton.BackgroundColor3 = Color3.fromRGB(255, 69, 0)
+        TurboJoinButton.Text = "Turbo Join: ACTIVE"
+        
+        spawn(function()
+            while turboJoinEnabled do
+                if JobIdBox.Text ~= "" then
+                    teleportToJob(JobIdBox.Text)
+                end
+                wait(1)
+            end
+        end)
+    else
+        TurboJoinButton.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+        TurboJoinButton.Text = "Turbo Join"
+    end
+end)
+
+-- Hover Effects
+local function addHoverEffect(button)
+    button.MouseEnter:Connect(function()
+        button.BackgroundTransparency = 0.3
+    end)
+    
+    button.MouseLeave:Connect(function()
+        button.BackgroundTransparency = 0
+    end)
+end
+
+addHoverEffect(ClearButton)
+addHoverEffect(JoinButton)
+addHoverEffect(AutoJoinButton)
+addHoverEffect(TurboJoinButton)
+
+print("aYZ® JobID Joiner geladen!")
+print("Features: Join, Auto Join, Turbo Join")
+print("Paste einfach die Job ID (mit oder ohne ```) und klicke Join!")
