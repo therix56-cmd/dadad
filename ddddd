@@ -1,0 +1,152 @@
+-- Job ID Joiner für Roblox
+-- Entfernt automatisch ``` Zeichen aus Job IDs
+
+local jobIds = {
+    "```69206494-09b6-45d8-a3ba-8ace9a4783bf```",
+    "```a1b2c3d4-5678-90ab-cdef-1234567890ab```",
+    "69206494-09b6-45d8-a3ba-8ace9a4783bf",
+    "```c9f8e7d6-5432-1098-fedc-ba9876543210```"
+}
+
+-- Funktion zum Entfernen von ``` Zeichen
+local function cleanJobId(jobId)
+    -- Entfernt alle ``` Zeichen
+    local cleaned = string.gsub(jobId, "```", "")
+    -- Entfernt Leerzeichen am Anfang und Ende
+    cleaned = string.match(cleaned, "^%s*(.-)%s*$")
+    return cleaned
+end
+
+-- Funktion zum Zusammenfügen der Job IDs
+local function joinJobIds(ids, separator)
+    separator = separator or "," -- Standard: Komma
+    
+    local cleanedIds = {}
+    
+    for _, id in ipairs(ids) do
+        local cleaned = cleanJobId(id)
+        if cleaned and cleaned ~= "" then
+            table.insert(cleanedIds, cleaned)
+        end
+    end
+    
+    return table.concat(cleanedIds, separator)
+end
+
+-- ========================================
+-- BEISPIEL VERWENDUNG
+-- ========================================
+
+print("=== Job ID Joiner ===")
+print("")
+
+-- Zeige Original IDs
+print("Original IDs:")
+for i, id in ipairs(jobIds) do
+    print(i .. ". " .. id)
+end
+print("")
+
+-- Zeige bereinigte IDs
+print("Bereinigte IDs:")
+for i, id in ipairs(jobIds) do
+    print(i .. ". " .. cleanJobId(id))
+end
+print("")
+
+-- Zusammengefügt mit Komma
+print("Mit Komma (,):")
+print(joinJobIds(jobIds, ","))
+print("")
+
+-- Zusammengefügt mit Semikolon
+print("Mit Semikolon (;):")
+print(joinJobIds(jobIds, ";"))
+print("")
+
+-- Zusammengefügt mit Pipe
+print("Mit Pipe (|):")
+print(joinJobIds(jobIds, "|"))
+print("")
+
+-- Zusammengefügt mit neuer Zeile
+print("Mit neuer Zeile:")
+print(joinJobIds(jobIds, "\n"))
+print("")
+
+-- ========================================
+-- FÜR TELEPORT ZU JOB IDS
+-- ========================================
+
+-- Funktion zum Teleportieren zu einer Job ID
+local function teleportToJobId(jobId)
+    local TeleportService = game:GetService("TeleportService")
+    local Players = game:GetService("Players")
+    
+    -- Bereinige die Job ID
+    local cleanedId = cleanJobId(jobId)
+    
+    print("Teleportiere zu Job ID: " .. cleanedId)
+    
+    -- Teleportiere alle Spieler
+    local placeId = game.PlaceId -- Aktuelle PlaceId
+    
+    for _, player in ipairs(Players:GetPlayers()) do
+        local success, errorMessage = pcall(function()
+            TeleportService:TeleportToPlaceInstance(placeId, cleanedId, player)
+        end)
+        
+        if not success then
+            warn("Fehler beim Teleportieren von " .. player.Name .. ": " .. errorMessage)
+        end
+    end
+end
+
+-- ========================================
+-- MODUL VERSION (Optional)
+-- ========================================
+
+local JobIdJoiner = {}
+
+JobIdJoiner.clean = cleanJobId
+JobIdJoiner.join = joinJobIds
+JobIdJoiner.teleport = teleportToJobId
+
+-- Batch-Verarbeitung
+function JobIdJoiner.cleanBatch(ids)
+    local cleaned = {}
+    for _, id in ipairs(ids) do
+        table.insert(cleaned, cleanJobId(id))
+    end
+    return cleaned
+end
+
+-- Job ID validieren
+function JobIdJoiner.isValid(jobId)
+    local cleaned = cleanJobId(jobId)
+    -- UUID Format: 8-4-4-4-12 Zeichen
+    local pattern = "^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"
+    return string.match(cleaned, pattern) ~= nil
+end
+
+return JobIdJoiner
+
+--[[
+    VERWENDUNG ALS MODUL:
+    
+    local JobIdJoiner = require(script.JobIdJoiner)
+    
+    -- Job ID bereinigen
+    local cleaned = JobIdJoiner.clean("```69206494-09b6-45d8-a3ba-8ace9a4783bf```")
+    
+    -- Mehrere IDs zusammenfügen
+    local joined = JobIdJoiner.join(myIds, ",")
+    
+    -- Validieren
+    if JobIdJoiner.isValid(myId) then
+        print("Gültige Job ID!")
+    end
+    
+    -- Teleportieren
+    JobIdJoiner.teleport("```69206494-09b6-45d8-a3ba-8ace9a4783bf```")
+]]
